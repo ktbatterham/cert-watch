@@ -14,6 +14,7 @@ import {
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, typography } from '../theme';
@@ -50,7 +51,7 @@ export type OnboardingExit = 'start' | 'skip';
 
 export function Onboarding({ onDone }: { onDone: (exit: OnboardingExit) => void }) {
   const { width } = useWindowDimensions();
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState(0);
   const last = page === SLIDES.length - 1;
 

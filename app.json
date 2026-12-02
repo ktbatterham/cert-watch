@@ -58,6 +58,14 @@
           "organization": "securl",
           "project": "cert-watch"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false
+          }
+        }
       ]
     ],
     "experiments": {
