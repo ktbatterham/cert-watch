@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Application from 'expo-application';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import { Platform } from 'react-native';
 import type { CertInfo, CertPolicy } from '../types';
 import {
   parseLiveCertResponse,
@@ -331,6 +332,35 @@ export async function getNotificationFeatures(): Promise<string[] | null> {
     return cachedNotificationFeatures;
   } catch {
     return null;
+  }
+}
+
+// Android client attribution v1 (backend BACKEND_READY 2026-09-15; capability
+// `android-client-attribution-v1` at service.clientTelemetry.features).
+//
+// The module-load identity is `cert-watch-ios` on channel `app-store` on BOTH
+// platforms, because an older backend only recognises those values. On Android this
+// upgrades it once the backend says it understands the Android ids. Mutating
+// CLIENT_HEADERS in place is deliberate: every call site spreads it per request.
+// Requests racing this at launch just send the old, still-valid identity.
+//
+// Telemetry only: this must never gate a feature, change auth, or alter a body.
+export async function applyAndroidClientIdentity(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    const res = await fetch(`${BASE_URL}/api/capabilities`, {
+      headers: CLIENT_HEADERS,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { service?: { clientTelemetry?: { features?: unknown } } };
+    const features = data.service?.clientTelemetry?.features;
+    if (!Array.isArray(features) || !features.includes('android-client-attribution-v1')) return;
+    CLIENT_HEADERS['X-SecURL-Client'] = 'cert-watch-android';
+    // Production Android builds are the APK served from securl.online, never a store.
+    CLIENT_HEADERS['X-SecURL-Client-Channel'] = __DEV__ ? 'development' : 'sideload';
+  } catch {
+    // Best-effort: a failed capability read leaves the existing identity.
   }
 }
 
