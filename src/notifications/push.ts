@@ -17,8 +17,10 @@ import { getOwnerToken, getNotificationFeatures, CLIENT_HEADERS } from '../api/c
 
 const BASE_URL = 'https://securl-app-production.up.railway.app';
 const APP_ID = 'com.ktbatterham.certwatch'; // becomes the apns-topic server-side
-const REGISTERED_TOKEN_KEY = 'cw:registered-apns-token';
-const REGISTERED_FCM_TOKEN_KEY = 'cw:registered-fcm-token';
+// `-v2` makes every install register once more after updating. Older versions could
+// register push under a stray owner token, then skip it forever as already done.
+const REGISTERED_TOKEN_KEY = 'cw:registered-apns-token-v2';
+const REGISTERED_FCM_TOKEN_KEY = 'cw:registered-fcm-token-v2';
 
 /**
  * Fetch the device's native push token and register it with the backend.
