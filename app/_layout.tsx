@@ -11,6 +11,7 @@ import { registerBackgroundFetch } from '../src/tasks/background';
 import { useOnboarding } from '../src/onboarding/useOnboarding';
 import { Onboarding, type OnboardingExit } from '../src/components/Onboarding';
 import { loadWatches } from '../src/storage/watches';
+import { applyAndroidClientIdentity } from '../src/api/client';
 import { colors } from '../src/theme';
 
 // Privacy-safe crash reporting: no PII, no user identity, no tracing, and no
@@ -50,6 +51,12 @@ function RootLayout() {
     if (pathname === '/add') return;
     router.push('/add');
   }, [pendingAddAfterOnboarding, seen, rootNavState?.key, pathname, router]);
+
+  // Android only, telemetry only: report as the Android client once the backend
+  // advertises support. See applyAndroidClientIdentity.
+  useEffect(() => {
+    applyAndroidClientIdentity().catch(() => {});
+  }, []);
 
   // Ask for notification permission + register background/push only AFTER
   // onboarding — don't prompt before the app has explained what it does.
