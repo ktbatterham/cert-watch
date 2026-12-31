@@ -13,7 +13,7 @@ import * as Application from 'expo-application';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import { AppState, Platform } from 'react-native';
-import type { CertInfo, CertPolicy } from '../types';
+import type { CertInfo, CertPolicy, CertWatch } from '../types';
 import {
   parseLiveCertResponse,
   parseMonitoringHealth,
@@ -172,21 +172,23 @@ export async function fetchLiveCertInfo(domain: string): Promise<CertInfo | null
 
 /**
  * Register a domain as a backend cert-monitoring target so the server checks the
- * served certificate daily and pushes expiry/renewal/issuer events via APNs —
- * reliable even when the app is closed (unlike the throttled on-device fetch).
- * Best-effort: returns the target id, or null on any failure (the local checker
- * still runs). Idempotent on the backend per (owner, host, kind).
+ * served certificate at the user's interval and pushes expiry/renewal/issuer
+ * events via APNs — reliable even when the app is closed (unlike the throttled
+ * on-device fetch). Best-effort: returns the target id, or null on any failure
+ * (the local checker still runs). Idempotent on the backend per (owner, host,
+ * kind), so calling it again for a registered domain updates its interval.
  */
 export async function createCertMonitoringTarget(
   domain: string,
-  policy?: CertPolicy | null,
+  policy: CertPolicy | null | undefined,
+  intervalHours: CertWatch['checkIntervalHours'],
 ): Promise<string | null> {
   try {
     const owner = await getOwnerToken();
     const body: Record<string, unknown> = {
       url: `https://${domain}`,
       kind: 'cert',
-      cadence: 'daily',
+      cadence: intervalHours === 1 ? 'hourly' : intervalHours === 6 ? '6h' : 'daily',
       appId: APP_ID,
     };
     // Only attach a policy when it's a valid named profile — the backend rejects

@@ -47,12 +47,3 @@ export function removeWatch(id: string): Promise<void> {
     await saveWatches(watches.filter((w) => w.id !== id));
   });
 }
-
-// Changes only this field, so a slow registration cannot overwrite a check result
-// saved in the meantime.
-export function setWatchServerId(id: string, serverTargetId: string | null): Promise<void> {
-  return withLock(async () => {
-    const existing = await loadWatches();
-    await saveWatches(existing.map((w) => (w.id === id ? { ...w, serverTargetId } : w)));
-  });
-}

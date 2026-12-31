@@ -11,7 +11,8 @@ import { SectionCard } from '../../src/components/SectionCard';
 import { CertEventRow } from '../../src/components/CertEventRow';
 import { ServerTimeline } from '../../src/components/ServerTimeline';
 import { ServerEventCard } from '../../src/components/ServerEventCard';
-import { loadWatches, updateWatch } from '../../src/storage/watches';
+import { loadWatches, patchWatch } from '../../src/storage/watches';
+import { syncWatchWithServer } from '../../src/lib/serverRegistration';
 import { getEventsForWatch } from '../../src/storage/events';
 import { useWatches } from '../../src/hooks/useWatches';
 import { useChecker } from '../../src/hooks/useChecker';
@@ -321,9 +322,10 @@ export default function WatchDetailScreen() {
                   watch.checkIntervalHours === hrs && styles.intervalBtnActive,
                 ]}
                 onPress={async () => {
-                  const updated = { ...watch, checkIntervalHours: hrs };
-                  await updateWatch(updated);
-                  setWatch(updated);
+                  setWatch({ ...watch, checkIntervalHours: hrs });
+                  await patchWatch(watch.id, { checkIntervalHours: hrs });
+                  // If this fails, the list retries it the next time it loads.
+                  await syncWatchWithServer(watch.id, true);
                 }}
                 activeOpacity={0.8}
               >
@@ -337,8 +339,8 @@ export default function WatchDetailScreen() {
             ))}
           </View>
           <Text style={styles.intervalNote}>
-            Background checks run automatically at this cadence. iOS controls exact timing based
-            on battery and usage patterns.
+            The server checks at this interval and alerts you even when the app is closed. This
+            phone also checks in the background when the system allows it.
           </Text>
         </SectionCard>
       </View>

@@ -96,7 +96,7 @@ export function ServerTimeline({ entries, events }: Props) {
         <View style={styles.emptyRow}>
           <Ionicons name="shield-checkmark-outline" size={18} color={colors.safe} />
           <Text style={styles.emptyText}>
-            No changes detected since monitoring began. Checked daily by the server.
+            No changes detected since monitoring began. Checked regularly by the server.
           </Text>
         </View>
       ) : (
@@ -140,7 +140,7 @@ function ServerTimelineEvents({ events }: { events: TimelineEvent[] }) {
         <View style={styles.emptyRow}>
           <Ionicons name="shield-checkmark-outline" size={18} color={colors.safe} />
           <Text style={styles.emptyText}>
-            No changes detected since monitoring began. Checked daily by the server.
+            No changes detected since monitoring began. Checked regularly by the server.
           </Text>
         </View>
       ) : (
