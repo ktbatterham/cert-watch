@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, RefreshControl, ActivityIndicator, Alert,
+  StyleSheet, RefreshControl, ActivityIndicator, Alert, AppState,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +21,7 @@ import { haptics } from '../../src/haptics';
 import * as BackgroundFetch from 'expo-background-fetch';
 import * as TaskManager from 'expo-task-manager';
 import { BACKGROUND_FETCH_TASK } from '../../src/tasks/background';
+import { checkDueWatches } from '../../src/tasks/checkDue';
 import { deriveAttention, attentionFromServer } from '../../src/lib/attention';
 import { fetchMonitoringAttention } from '../../src/api/client';
 import type { ParsedAttention } from '../../src/api/schemas';
@@ -80,8 +81,16 @@ export default function WatchesScreen() {
     );
   };
 
+  // Not awaited: checks can be slow, and the list should show straight away.
+  const catchUp = useCallback(() => {
+    checkDueWatches()
+      .then((changed) => (changed ? load() : undefined))
+      .catch(() => {});
+  }, [load]);
+
   const init = useCallback(async () => {
     await load();
+    catchUp();
     // Authoritative owner-scoped status from the backend (capability-gated;
     // null on older servers / offline — the local guess below still renders).
     fetchCertServerSummary().then(setServerSummary).catch(() => {});
@@ -101,14 +110,25 @@ export default function WatchesScreen() {
     } catch {
       // BackgroundFetch not available in Expo Go
     }
-  }, [load]);
+  }, [load, catchUp]);
 
-  useFocusEffect(useCallback(() => { init(); }, [init]));
+  // Screen focus does not fire when a suspended app is reopened, so also listen
+  // for the app itself becoming active.
+  useFocusEffect(
+    useCallback(() => {
+      init();
+      const sub = AppState.addEventListener('change', (state) => {
+        if (state === 'active') init();
+      });
+      return () => sub.remove();
+    }, [init]),
+  );
 
   const handleRefresh = async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
+    catchUp();
   };
 
   return (
