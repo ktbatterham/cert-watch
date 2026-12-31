@@ -1,33 +1,13 @@
 import { useState, useCallback } from 'react';
-import { loadWatches, addWatch, updateWatch, removeWatch, setWatchServerId } from '../storage/watches';
+import { loadWatches, addWatch, updateWatch, removeWatch } from '../storage/watches';
 import { removeEventsForWatch } from '../storage/events';
 import {
-  createCertMonitoringTarget,
   deleteMonitoringTarget,
   fetchCertTargetStatus,
   type ServerTargetStatus,
 } from '../api/client';
-import { claimRegistrationAttempt } from '../lib/serverRegistration';
+import { syncAllWithServer, syncWatchWithServer } from '../lib/serverRegistration';
 import type { CertWatch } from '../types';
-
-// Register any watch that has no server target yet, including ones whose earlier
-// attempt failed. Returns true if any stored watch changed.
-async function registerMissing(data: CertWatch[]): Promise<boolean> {
-  let changed = false;
-  for (const w of data) {
-    if (!claimRegistrationAttempt(w)) continue;
-    // Send the policy: the backend clears a stored one when it is left out.
-    const serverTargetId = await createCertMonitoringTarget(w.domain, w.policy);
-    if (!serverTargetId && w.serverTargetId === null) continue; // still failing
-    if (serverTargetId && !(await loadWatches()).some((x) => x.id === w.id)) {
-      await deleteMonitoringTarget(serverTargetId); // removed while registering
-      continue;
-    }
-    await setWatchServerId(w.id, serverTargetId ?? null);
-    changed = true;
-  }
-  return changed;
-}
 
 export function useWatches() {
   const [watches, setWatches] = useState<CertWatch[]>([]);
@@ -52,7 +32,7 @@ export function useWatches() {
     setWatches(data);
     loadServerStatus(data);
     // Not awaited: with no connection this must not hold up the list or saving a watch.
-    registerMissing(data)
+    syncAllWithServer()
       .then(async (changed) => {
         if (!changed) return;
         const updated = await loadWatches();
@@ -63,12 +43,10 @@ export function useWatches() {
   }, [loadServerStatus]);
 
   const add = useCallback(async (watch: CertWatch) => {
-    claimRegistrationAttempt(watch); // registered below; keep load() off it
     await addWatch(watch);
-    // Register server-side cert monitoring so the backend checks daily + pushes
-    // events even when the app is closed. Best-effort — the local checker still runs.
-    const serverTargetId = await createCertMonitoringTarget(watch.domain, watch.policy);
-    await setWatchServerId(watch.id, serverTargetId ?? null);
+    // Register server-side cert monitoring so the backend checks and pushes events
+    // even when the app is closed. Best-effort — the local checker still runs.
+    await syncWatchWithServer(watch.id);
     await load();
   }, [load]);
 

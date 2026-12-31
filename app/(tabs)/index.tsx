@@ -46,6 +46,14 @@ export default function WatchesScreen() {
     fetchMonitoringAttention().then((a) => {
       if (alive) setServerAttention(a);
     });
+    // Authoritative owner-scoped status from the backend (capability-gated; null
+    // on older servers / offline — the local guess below still renders). Tied to
+    // `watches` so "next check" follows a change of interval.
+    fetchCertServerSummary()
+      .then((s) => {
+        if (alive) setServerSummary(s);
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -91,9 +99,6 @@ export default function WatchesScreen() {
   const init = useCallback(async () => {
     await load();
     catchUp();
-    // Authoritative owner-scoped status from the backend (capability-gated;
-    // null on older servers / offline — the local guess below still renders).
-    fetchCertServerSummary().then(setServerSummary).catch(() => {});
     // Pipeline-level confidence caption ("is server monitoring itself working").
     // Best-effort: null (offline / drift) simply renders nothing.
     fetchMonitoringHealth().then(setMonitoringHealth).catch(() => {});

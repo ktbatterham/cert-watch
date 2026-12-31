@@ -19,11 +19,14 @@ export interface CertWatch {
   // advertises cert-policy-profiles-v1.
   policy?: CertPolicy | null;
   // Id of the backend cert-monitoring target registered for this watch, so the
-  // server scans the cert daily and pushes expiry/renewal/issuer events even when
-  // the app is closed. `null` = registration was attempted but failed (retried on
+  // server checks the cert and pushes expiry/renewal/issuer events even when the
+  // app is closed. `null` = registration was attempted but failed (retried on
   // next load); `undefined` = never attempted (watch predates server monitoring,
   // backfilled on load).
   serverTargetId?: string | null;
+  // The interval the server last accepted for this watch. Absent = daily, which is
+  // all the app sent before this field existed. See src/lib/serverRegistration.ts.
+  serverIntervalHours?: 1 | 6 | 24;
   // Tightest expiry-warning band (in days) we've already alerted on for the
   // current certificate, so repeat checks don't re-alert and skipped days still
   // fire once. Reset to null when the cert is renewed. Optional for watches
