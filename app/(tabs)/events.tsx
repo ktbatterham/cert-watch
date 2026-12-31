@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   header: {
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
   title: { color: colors.textPrimary, fontSize: typography.xl, fontWeight: '700' },
