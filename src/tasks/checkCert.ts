@@ -1,4 +1,4 @@
-import { loadWatches, updateWatch } from '../storage/watches';
+import { patchWatch } from '../storage/watches';
 import { addEvent } from '../storage/events';
 import { fetchLiveCertInfo } from '../api/client';
 import type { CertWatch, CertEvent, CertInfo } from '../types';
@@ -129,12 +129,21 @@ export function isDue(watch: CertWatch): boolean {
   return elapsed >= watch.checkIntervalHours * 3_600_000;
 }
 
-export async function checkCert(watch: CertWatch): Promise<CertEvent | null> {
+/**
+ * Checks one watch and saves the result. With `recordFailure: false` a failed
+ * fetch throws and leaves the watch as it was, instead of saving an "unreachable"
+ * alert against the site.
+ */
+export async function checkCert(
+  watch: CertWatch,
+  { recordFailure = true }: { recordFailure?: boolean } = {},
+): Promise<CertEvent | null> {
   let certInfo: CertInfo;
 
   try {
     certInfo = await fetchCertInfo(watch.domain);
-  } catch {
+  } catch (error) {
+    if (!recordFailure) throw error;
     const event: CertEvent = {
       id: `${Date.now()}-${watch.id}`,
       watchId: watch.id,
@@ -149,19 +158,13 @@ export async function checkCert(watch: CertWatch): Promise<CertEvent | null> {
       oldExpiry: watch.certExpiry,
       newExpiry: null,
     };
-    const updated: CertWatch = {
-      ...watch,
-      lastCheckedAt: new Date().toISOString(),
-      hasAlert: true,
-    };
-    await updateWatch(updated);
+    await patchWatch(watch.id, { lastCheckedAt: new Date().toISOString(), hasAlert: true });
     await addEvent(event);
     return event;
   }
 
   const prevWarned = watch.lastWarnedThreshold ?? null;
-  const updated: CertWatch = {
-    ...watch,
+  const updated: Partial<CertWatch> = {
     lastCheckedAt: new Date().toISOString(),
     certSerial: certInfo.serial,
     certExpiry: certInfo.expiry,
@@ -240,7 +243,7 @@ export async function checkCert(watch: CertWatch): Promise<CertEvent | null> {
     }
   }
 
-  await updateWatch(updated);
+  await patchWatch(watch.id, updated);
   if (event) await addEvent(event);
   return event;
 }

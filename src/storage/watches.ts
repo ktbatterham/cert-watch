@@ -32,6 +32,15 @@ export function updateWatch(updated: CertWatch): Promise<void> {
   });
 }
 
+// Saves only the given fields, so a slow check cannot undo an edit made meanwhile
+// (cadence, policy, server registration).
+export function patchWatch(id: string, fields: Partial<CertWatch>): Promise<void> {
+  return withLock(async () => {
+    const watches = await loadWatches();
+    await saveWatches(watches.map((w) => (w.id === id ? { ...w, ...fields } : w)));
+  });
+}
+
 export function removeWatch(id: string): Promise<void> {
   return withLock(async () => {
     const watches = await loadWatches();
