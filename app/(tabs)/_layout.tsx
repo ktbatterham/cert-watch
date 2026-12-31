@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import type { ColorValue, OpaqueColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../src/theme';
 
@@ -11,10 +12,13 @@ function iconColor(c: ColorValue): string | OpaqueColorValue | undefined {
 }
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        // No native header here, so keep every tab clear of the status bar.
+        sceneStyle: { paddingTop: insets.top, backgroundColor: colors.bg },
         tabBarStyle: {
           backgroundColor: colors.bg,
           borderTopColor: colors.border,
